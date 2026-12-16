@@ -36,7 +36,7 @@ const BUY: LinkDef[] = [
   { name: 'Amazon', url: (q) => `https://www.amazon.com/s?k=${q}` },
 ];
 const REVIEWS: LinkDef[] = [
-  { name: 'Rate Your Music', url: (q) => `https://rateyourmusic.com/search?q=${q}` },
+  { name: 'Rate Your Music', url: (q) => `https://rateyourmusic.com/search?searchterm=${q}&searchtype=l` },
   { name: 'AllMusic', url: (q) => `https://www.allmusic.com/search/all/${q}` },
   { name: 'Metacritic', url: (q) => `https://www.metacritic.com/search/all/${q}/results` },
   {name: 'Album of the Year', url: (q) => `https://www.albumoftheyear.org/search/?q=${q}`},
