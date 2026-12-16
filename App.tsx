@@ -273,11 +273,11 @@ export default function App() {
       <View style={s.albumText}>
         <Text style={s.artist} numberOfLines={1}>{item.artist}</Text>
         <Text style={s.albumTitle} numberOfLines={2}>{item.title}</Text>
-        <Text style={s.meta}>{item.year}   ★ {item.avg_rating.toFixed(2)} ({item.rating_count})</Text>
+        <Text style={s.meta}>{item.year}   ★ {item.avg_rating.toFixed(2)} ({item.rating_count})  </Text>
+        <Text style={s.meta}>{item.have} {item.have === 1 ? 'owner' : 'owners'}</Text>
       </View>
-      <View style={s.owners}>
-        <Text style={s.ownersNum}>{item.have}</Text>
-        <Text style={s.ownersLabel}>{item.have === 1 ? 'owner' : 'owners'}</Text>
+      <View style={s.meta}>
+      <Image source={{ uri: item.cover }} style={{ width: 64, height: 64, borderRadius: 8, backgroundColor: c.line }} />
       </View>
     </Pressable>
   );
@@ -373,8 +373,7 @@ const s = StyleSheet.create({
   artist: { fontSize: 13, color: c.muted },
   albumTitle: { fontSize: 17, fontWeight: '700', color: c.ink },
   meta: { fontSize: 13, color: c.muted, marginTop: 4 },
-  owners: { alignItems: 'center', minWidth: 64 },
-  ownersNum: { fontSize: 30, fontWeight: '800', color: c.accent, letterSpacing: -1 },
+  ownersNum: { fontSize: 13, fontWeight: '800', color: c.muted, letterSpacing: -1 },
   ownersLabel: { fontSize: 12, color: c.muted },
   empty: { color: c.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 40, paddingHorizontal: 24 },
   option: { paddingVertical: 14, paddingHorizontal: 20, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line },
