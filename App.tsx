@@ -7,10 +7,10 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SecureStore from 'expo-secure-store';
 import { GENRES_STYLES } from './src/data/genres';
-import { Album, findObscureAlbums } from './src/discogs';
+import { Album, FormatFilter, findObscureAlbums } from './src/discogs';
 
 const c = {
-  ink: '#F3F4F7', paper: '#151617', card: '#5d5c5c', line: '#E1E4EB',
+  ink: '#15192B', paper: '#F3F4F7', card: '#FFFFFF', line: '#E1E4EB',
   muted: '#6B7186', accent: '#3A4BFF', danger: '#C23B3B',
 };
 const genres = Object.keys(GENRES_STYLES);
@@ -28,12 +28,18 @@ const LISTEN: LinkDef[] = [
   { name: 'YouTube Music', url: (q) => `https://music.youtube.com/search?q=${q}` },
   { name: 'Amazon Music', url: (q) => `https://music.amazon.com/search/${q}` },
   { name: 'Bandcamp', url: (q) => `https://bandcamp.com/search?q=${q}` },
-  { name: 'Youtube', url: (q) => `https://www.youtube.com/results?search_query=${q}` },
+  {name: 'Youtube', url: (q) => `https://www.youtube.com/results?search_query=${q}`},
 ];
 
 const BUY: LinkDef[] = [
   { name: 'eBay', url: (q) => `https://www.ebay.com/sch/i.html?_nkw=${q}` },
   { name: 'Amazon', url: (q) => `https://www.amazon.com/s?k=${q}` },
+];
+const REVIEWS: LinkDef[] = [
+  { name: 'Rate Your Music', url: (q) => `https://rateyourmusic.com/search?q=${q}` },
+  { name: 'AllMusic', url: (q) => `https://www.allmusic.com/search/all/${q}` },
+  { name: 'Metacritic', url: (q) => `https://www.metacritic.com/search/all/${q}/results` },
+  {name: 'Album of the Year', url: (q) => `https://www.albumoftheyear.org/search/?q=${q}`},
 ];
 
 // ── Small components (module level so they never remount on re-render) ─────
@@ -51,6 +57,26 @@ const Select = ({ label, value, onPress, disabled }: any) => (
     <Text style={s.label}>{label}</Text>
     <Text style={s.selectValue} numberOfLines={1}>{value}  ▾</Text>
   </Pressable>
+);
+
+const FORMATS: { key: FormatFilter; label: string }[] = [
+  { key: 'album', label: 'Albums & EPs' },
+  { key: 'single', label: 'Singles' },
+  { key: 'any', label: 'Both' },
+];
+
+const Segmented = ({ value, onChange, disabled }: { value: FormatFilter; onChange: (v: FormatFilter) => void; disabled?: boolean }) => (
+  <View style={s.segWrap}>
+    <Text style={s.label}>Format</Text>
+    <View style={s.seg}>
+      {FORMATS.map((f) => (
+        <Pressable key={f.key} disabled={disabled} onPress={() => onChange(f.key)}
+          style={[s.segBtn, value === f.key && s.segOn]}>
+          <Text style={[s.segText, value === f.key && s.segTextOn]}>{f.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  </View>
 );
 
 const Row = ({ label, value }: { label: string; value?: string }) =>
@@ -125,6 +151,7 @@ function AlbumDetail({ album, onClose }: { album: Album; onClose: () => void }) 
 
         <LinkGroup title="Listen" links={LISTEN} album={album} />
         <LinkGroup title="Buy" links={BUY} album={album} />
+        <LinkGroup title="Reviews" links={REVIEWS} album={album} />
 
         {album.tracklist.length > 0 && (
           <>
@@ -150,9 +177,10 @@ function AlbumDetail({ album, onClose }: { album: Album; onClose: () => void }) 
 export default function App() {
   const [genre, setGenre] = useState('Rock');
   const [style, setStyle] = useState('Prog Rock');
-  const [maxHave, setMaxHave] = useState('200');
-  const [minRating, setMinRating] = useState('3.5');
-  const [maxResults, setMaxResults] = useState('20');
+  const [format, setFormat] = useState<FormatFilter>('album');
+  const [maxHave, setMaxHave] = useState('5000');
+  const [minRating, setMinRating] = useState('2.0');
+  const [maxResults, setMaxResults] = useState('10');
   const [token, setToken] = useState('');
   const [tokenDraft, setTokenDraft] = useState('');
   const [tokenOpen, setTokenOpen] = useState(false);
@@ -186,7 +214,7 @@ export default function App() {
     setStatus('Starting…');
     try {
       const { checked, found } = await findObscureAlbums(
-        { genre, style, maxHave: h, minRating: r, maxResults: n, token },
+        { genre, style, format, maxHave: h, minRating: r, maxResults: n, token },
         setStatus, () => stopRef.current, (a) => setResults((prev) => [...prev, a])
       );
       setStatus(`Checked ${checked} albums, found ${found}.`);
@@ -209,6 +237,7 @@ export default function App() {
       <View style={s.card}>
         <Select label="Genre" value={genre} onPress={() => setPicker('genre')} disabled={running} />
         <Select label="Style" value={style} onPress={() => setPicker('style')} disabled={running} />
+        <Segmented value={format} onChange={setFormat} disabled={running} />
         <View style={s.row}>
           <Field label="Max owners" value={maxHave} set={setMaxHave} keyboard="number-pad" disabled={running} />
           <Field label="Min rating" value={minRating} set={setMinRating} keyboard="decimal-pad" disabled={running} />
@@ -370,4 +399,11 @@ const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, backgroundColor: c.card, borderWidth: 1, borderColor: c.line },
   chipText: { fontSize: 14, fontWeight: '600', color: c.ink },
+  // format filter
+  segWrap: { gap: 6 },
+  seg: { flexDirection: 'row', backgroundColor: c.paper, borderRadius: 10, padding: 3 },
+  segBtn: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  segOn: { backgroundColor: c.card, borderWidth: 1, borderColor: c.line },
+  segText: { fontSize: 14, fontWeight: '600', color: c.muted },
+  segTextOn: { color: c.ink },
 });

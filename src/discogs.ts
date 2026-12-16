@@ -3,6 +3,8 @@ const MIN_GAP_MS = 1050; // just over 1 request/sec = under 60/min
 
 export type Track = { position: string; title: string; duration: string };
 
+export type FormatFilter = 'album' | 'single' | 'any';
+
 export type Album = {
   title: string;
   artist: string;
@@ -18,6 +20,7 @@ export type Album = {
   label: string;
   country: string;
   format: string;
+  format_tags: string[];
   released: string;
   tracklist: Track[];
   lowest_price: number | null;
@@ -27,6 +30,7 @@ export type Album = {
 export type SearchOptions = {
   genre: string;
   style: string;
+  format: FormatFilter;
   maxHave: number;
   minRating: number;
   maxResults: number;
@@ -69,6 +73,10 @@ async function getMainRelease(masterId: number, token: string): Promise<Album | 
   if (!master.main_release) return null;
 
   const r = await get(`/releases/${master.main_release}`, token);
+    const isVarious = (r.artists ?? []).some(
+    (a: any) => a.id === 194 || /^various/i.test((a.name ?? '').trim())
+  );
+  if (isVarious) return null;
 
   const community = r.community ?? {};
   const rating = community.rating ?? {};
@@ -90,6 +98,7 @@ async function getMainRelease(masterId: number, token: string): Promise<Album | 
     label: (r.labels ?? []).map((l: any) => l.name).filter(Boolean).join(', '),
     country: r.country ?? '',
     format: (r.formats ?? []).map((f: any) => f.name).join(', '),
+    format_tags: (r.formats ?? []).flatMap((f: any) => f.descriptions ?? []),
     released: r.released_formatted ?? r.released ?? '',
     tracklist: (r.tracklist ?? [])
       .filter((t: any) => t.type_ === 'track') // skips section headings
@@ -101,6 +110,12 @@ async function getMainRelease(masterId: number, token: string): Promise<Album | 
     lowest_price: r.lowest_price ?? null,
     num_for_sale: r.num_for_sale ?? 0,
   };
+}
+
+function matchesFormat(tags: string[], want: FormatFilter): boolean {
+  if (want === 'any') return true;
+  const isSingle = tags.some((t) => t === 'Single' || t === 'Maxi-Single');
+  return want === 'single' ? isSingle : !isSingle;
 }
 
 export async function findObscureAlbums(
@@ -135,6 +150,7 @@ export async function findObscureAlbums(
     // Prefilter: search results include owner counts, so skip without any extra requests
     const listedHave = m.community?.have;
     if (typeof listedHave === 'number' && listedHave >= o.maxHave) continue;
+    if (/^various\s+-\s/i.test(m.title ?? '')) continue;
 
     try {
       log(`Checking ${i + 1} of ${masters.length}…`);
@@ -143,6 +159,7 @@ export async function findObscureAlbums(
       if (a.rating_count < 5) continue;
       if (a.avg_rating <= o.minRating) continue;
       if (a.have >= o.maxHave) continue;
+      if (!matchesFormat(a.format_tags, o.format)) continue;
 
       found++;
       onFound(a);
