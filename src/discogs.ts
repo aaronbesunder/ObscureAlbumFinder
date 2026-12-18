@@ -73,7 +73,9 @@ async function getMainRelease(masterId: number, token: string): Promise<Album | 
   if (!master.main_release) return null;
 
   const r = await get(`/releases/${master.main_release}`, token);
-    const isVarious = (r.artists ?? []).some(
+
+  // Skip various-artists compilations (Discogs credits them to artist id 194, "Various")
+  const isVarious = (r.artists ?? []).some(
     (a: any) => a.id === 194 || /^various/i.test((a.name ?? '').trim())
   );
   if (isVarious) return null;
@@ -112,10 +114,20 @@ async function getMainRelease(masterId: number, token: string): Promise<Album | 
   };
 }
 
-function matchesFormat(tags: string[], want: FormatFilter): boolean {
+export function matchesFormat(tags: string[], want: FormatFilter): boolean {
   if (want === 'any') return true;
   const isSingle = tags.some((t) => t === 'Single' || t === 'Maxi-Single');
   return want === 'single' ? isSingle : !isSingle;
+}
+
+// Pure filter rules, kept separate from the loop so each one is easy to unit test
+export function passesFilters(a: Album, o: SearchOptions): boolean {
+  if (a.rating_count < 5) return false;
+  if (a.avg_rating <= o.minRating) return false;
+  if (a.have >= o.maxHave) return false;
+  if (!matchesFormat(a.format_tags, o.format)) return false;
+  if (a.format_tags.some((t) => /unofficial|bootleg/i.test(t))) return false;
+  return true;
 }
 
 export async function findObscureAlbums(
@@ -135,7 +147,10 @@ export async function findObscureAlbums(
   log(`Sampling page ${page} of ${totalPages}…`);
   if (page !== 1) data = await get(q(page), o.token);
 
-  const masters: any[] = [...(data.results ?? [])].sort(() => Math.random() - 0.5);
+  // Random starting index, wrapping around to the beginning of the page
+  const listed: any[] = data.results ?? [];
+  const start = Math.floor(Math.random() * listed.length);
+  const masters = [...listed.slice(start), ...listed.slice(0, start)];
   let checked = 0;
   let found = 0;
 
@@ -156,10 +171,7 @@ export async function findObscureAlbums(
       log(`Checking ${i + 1} of ${masters.length}…`);
       const a = await getMainRelease(m.id, o.token);
       if (!a) continue;
-      if (a.rating_count < 5) continue;
-      if (a.avg_rating <= o.minRating) continue;
-      if (a.have >= o.maxHave) continue;
-      if (!matchesFormat(a.format_tags, o.format)) continue;
+      if (!passesFilters(a, o)) continue;
 
       found++;
       onFound(a);

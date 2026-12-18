@@ -23,12 +23,13 @@ const clean = (str: string) => str.replace(/\s*\(\d+\)/g, '').trim();
 type LinkDef = { name: string; url: (q: string) => string };
 
 const LISTEN: LinkDef[] = [
-  { name: 'Spotify', url: (q) => `https://open.spotify.com/search/${q}` },
+  { name: 'Spotify', url: (q) => `https://open.spotify.com/search/results/${q}` },
   { name: 'Apple Music', url: (q) => `https://music.apple.com/search?term=${q}` },
   { name: 'YouTube Music', url: (q) => `https://music.youtube.com/search?q=${q}` },
   { name: 'Amazon Music', url: (q) => `https://music.amazon.com/search/${q}` },
   { name: 'Bandcamp', url: (q) => `https://bandcamp.com/search?q=${q}` },
   {name: 'Youtube', url: (q) => `https://www.youtube.com/results?search_query=${q}`},
+  {name: 'Google', url: (q) => `https://www.google.com/search?q=${q}`},
 ];
 
 const BUY: LinkDef[] = [
@@ -252,8 +253,8 @@ export default function App() {
             <Text style={s.btnText}>Search</Text>
           </Pressable>
         )}
-        {!!error && <Text style={s.error}>{error}</Text>}
-        {!!status && (
+        {Boolean(error) && <Text style={s.error}>{error}</Text>}
+        {Boolean(status) && (
           <View style={s.statusRow}>
             {running && <ActivityIndicator size="small" color={c.accent} />}
             <Text style={s.status}>{status}</Text>
@@ -300,11 +301,11 @@ export default function App() {
           keyboardShouldPersistTaps="handled"
         />
 
-        <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
+        <Modal visible={Boolean(selected)} animationType="slide" onRequestClose={() => setSelected(null)}>
           {selected && <AlbumDetail album={selected} onClose={() => setSelected(null)} />}
         </Modal>
 
-        <Modal visible={!!picker} animationType="slide" onRequestClose={() => setPicker(null)}>
+        <Modal visible={Boolean(picker)} animationType="slide" onRequestClose={() => setPicker(null)}>
           <SafeAreaView style={s.screen}>
             <View style={s.topRow}>
               <Text style={s.title}>{picker === 'genre' ? 'Genre' : 'Style'}</Text>
