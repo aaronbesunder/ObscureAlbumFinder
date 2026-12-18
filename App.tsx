@@ -334,7 +334,7 @@ export default function App() {
           <View style={s.scrim}>
             <View style={s.sheet}>
               <Text style={s.title}>Discogs token</Text>
-              <Text style={s.help}>Create a personal access token at discogs.com/settings/developers. It's stored encrypted on this device.</Text>
+              <Text style={s.help}>Create a personal access token at discogs.com/settings/developers.</Text>
               <TextInput style={[s.input, { marginTop: 12 }]} value={tokenDraft} onChangeText={setTokenDraft}
                 placeholder="Paste token" autoCapitalize="none" autoCorrect={false} secureTextEntry />
               <View style={[s.row, { marginTop: 16, justifyContent: 'flex-end', gap: 20 }]}>
