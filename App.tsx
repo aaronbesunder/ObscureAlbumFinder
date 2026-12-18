@@ -296,7 +296,7 @@ export default function App() {
           ListHeaderComponent={header}
           ListEmptyComponent={!running && !status ? (
             <Text style={s.empty}>Pick a genre and style, then search. Albums with few owners and strong ratings show up here.</Text>
-          ) : null}
+          ) : undefined}
           contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
           keyboardShouldPersistTaps="handled"
         />
