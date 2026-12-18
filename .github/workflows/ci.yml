@@ -33,3 +33,5 @@ jobs:
 
       - name: Unit tests
         run: npm test -- --ci
+        env:
+          NODE_OPTIONS: --experimental-vm-modules
