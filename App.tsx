@@ -176,8 +176,8 @@ function AlbumDetail({ album, onClose }: { album: Album; onClose: () => void }) 
 // ── App ────────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [genre, setGenre] = useState('Rock');
-  const [style, setStyle] = useState('Prog Rock');
+  const [genre, setGenre] = useState('Blues');
+  const [style, setStyle] = useState('Boogie Woogie');
   const [format, setFormat] = useState<FormatFilter>('album');
   const [maxHave, setMaxHave] = useState('5000');
   const [minRating, setMinRating] = useState('2.0');
@@ -295,7 +295,7 @@ export default function App() {
           renderItem={renderAlbum}
           ListHeaderComponent={header}
           ListEmptyComponent={!running && !status ? (
-            <Text style={s.empty}>Pick a genre and style, then search. Albums with few owners and strong ratings show up here.</Text>
+            <Text style={s.empty}>Pick a genre and style, then search.</Text>
           ) : undefined}
           contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
           keyboardShouldPersistTaps="handled"
